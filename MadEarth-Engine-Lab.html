@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mad Earth · Engine Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101112;color:#f2ecdd;font:15px Arial,sans-serif;--o:#ff672d;--m:#acaea8;--b:#373839;--a:#a6e3d2;color-scheme:dark}
+main{max-width:1150px;margin:auto;padding:24px 26px 44px}
+header,.bar,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--b);padding-bottom:19px}
+h1,h2,p{margin:0}h1{font:italic 1000 clamp(22px,4vw,36px)/1 Arial;letter-spacing:-1.6px}h1 span{color:var(--o)}h1 i{display:inline-block;background:repeating-linear-gradient(90deg,var(--o) 0 7px,transparent 7px 10px);width:28px;height:.77em;transform:skew(-19deg);margin-right:9px}
+small,h2,.tag,output,footer,b,kbd{font:700 11px/1.4 Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
+small,footer,.tag{color:var(--m)}h2{color:#f7eedd;font-size:13px}h2 span{color:var(--o);margin-right:8px}
+button,select,input{font:inherit;min-width:0}button,select,.file{border:1px solid #464749;border-radius:5px;background:#2a2b2d;color:inherit;font-size:14px;font-weight:bold;padding:11px 13px;cursor:pointer}
+button:hover,.file:hover,select:hover{border-color:#c2c2b9}button:active,.down{transform:translateY(1px);background:#414549}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--a)}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+.hot,#gas{background:var(--o);color:#160f09;border-color:var(--o)}#gas.down{background:#ffb38e}
+#power.on{background:var(--a);border-color:var(--a)}
+#presets{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:17px 0}
+#presets button{text-align:left;background:#191a1b;padding:12px;border-color:var(--b);font-size:15px}
+#presets b{display:block;color:var(--m);margin-bottom:6px}
+#presets button.active,#presets button:hover{border-color:var(--o);background:#302017}#presets .active b{color:var(--o)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(315px,1fr);gap:14px}
+section,details{border:1px solid var(--b);background:#1b1c1d;border-radius:9px;padding:18px;min-width:0}
+.panel{background:linear-gradient(150deg,#222325,#171819);display:flex;flex-direction:column;gap:15px}
+#light{color:var(--a)}canvas{width:100%;height:auto;display:block;border-radius:7px;background:#101112}
+.row>*{flex:1}.pedals button{touch-action:none;user-select:none;-webkit-user-select:none;height:62px;font-size:17px}
+kbd{border:1px solid currentColor;opacity:.7;border-radius:3px;padding:2px 4px;margin-left:4px;letter-spacing:0}
+#gas{flex:1.6}#brake.down,#rec.live{color:#ff8a72;border-color:#ff7957;background:#492722}
+#mode{flex:1.6}#mode,#neutral,#demo{white-space:nowrap}#neutral.on,#demo.on{color:var(--a);border-color:var(--a)}
+hr{width:100%;border:0;border-top:1px solid var(--b);margin:0}
+label{font-size:13px;color:#c9c8c1;display:block}select{display:block;width:100%;margin-top:6px;color:#f9f3e6}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:13px 9px;margin:16px 0}
+input{accent-color:var(--o);vertical-align:middle}input[type=range]{width:100%;margin:10px 0 0;height:13px}
+input[type=checkbox]{width:16px;height:16px;margin:0 6px 2px 0}
+output{float:right;color:var(--a)}
+.sliders{display:grid;gap:13px;margin-top:16px}
+#scope{background:#111414}#info{font:12px/1.6 Consolas,monospace;color:var(--m);min-height:20px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:bold}p{color:#bfbfb9;line-height:1.5;font-size:14px;margin:12px 0}
+input[type=number]{max-width:110px;padding:8px;border:1px solid #535454;border-radius:5px;margin-left:7px}
+footer{margin-top:16px;letter-spacing:.4px}footer button{font-size:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}#presets{grid-template-columns:repeat(3,1fr)}main{padding:14px}section,details{padding:13px}#presets button{padding:9px;font-size:13px}.row{gap:6px}button,select{padding:10px 8px}kbd{display:none}header small{display:none}}
+</style>
+</head>
+<body><main>
+<header><h1><i></i>MAD EARTH <span>ENGINE LAB</span></h1><div class="bar"><small>Banco de áudio &nbsp; / &nbsp; v1.0</small><button id="save">↓ Baixar HTML</button></div></header>
+<nav id="presets" aria-label="Configurações de fábrica"></nav>
+<div class="grid">
+<section class="panel">
+<div class="bar"><h2><span>01</span> Telemetria</h2><b id="light">Desligado</b></div>
+<canvas id="dash" width="1200" height="550" aria-label="Conta-giros, marcha, velocidade e pressão"></canvas>
+<div class="row"><button id="power" class="hot">Ligar motor <kbd>I</kbd></button><button id="demo">▶ Puxada de 12 s</button></div>
+<div class="row"><button id="mode">Automático <kbd>M</kbd></button><button id="minus">− <kbd>A</kbd></button><button id="plus">+ <kbd>D</kbd></button><button id="neutral">Neutro <kbd>N</kbd></button></div>
+<div class="row pedals"><button id="brake">Frear <kbd>S</kbd></button><button id="gas">Acelerar <kbd>W</kbd></button></div>
+<div id="info" role="status">Segure W para acelerar. Solte com pressão alta para ouvir a válvula.</div>
+</section>
+<section>
+<div class="bar"><h2><span>02</span> Oficina</h2><small>Troca ao vivo</small></div>
+<div class="options">
+<label>Motor base<select id="base"><option>I4 · 4 em linha</option><option>I6 · 6 em linha</option><option>V8 · Crossplane</option><option>Rotativo · 2R</option><option>I6 · Diesel</option></select></label>
+<label>Turbo<select id="turbo"><option>Sem turbo</option><option>Pequeno</option><option>Grande</option><option>Twin turbo</option></select></label>
+<label>Alívio<select id="valve"><option>Blow-off</option><option>Flutter</option><option>Silencioso</option></select></label>
+<label>Escape<select id="pipe"><option>Original</option><option>Esportivo</option><option>Livre</option></select></label>
+<label><input type="checkbox" id="sc">Supercharger</label><label><input type="checkbox" id="cam">Comando bravo</label>
+<label><input type="checkbox" id="intake">Intake esportivo</label><label><input type="checkbox" id="als">Anti-lag</label>
+</div>
+<hr>
+<div class="sliders">
+<label>Volume geral<output id="volO"></output><input type="range" id="vol" value="32"></label>
+<label>Turbo, compressor e efeitos<output id="fxO"></output><input type="range" id="fx" max="200" value="120"></label>
+<label>Acelerador fixo<output id="holdO"></output><input type="range" id="hold" value="0"></label>
+</div>
+<div class="bar" style="margin:18px 0 9px"><h2><span>03</span> Saída</h2><small>WAV · PCM 16</small></div>
+<canvas id="scope" width="740" height="103" aria-label="Forma de onda do áudio"></canvas>
+<div class="row" style="margin-top:10px"><button id="rec">● Gravar WAV</button><button id="wav" disabled>↓ Salvar WAV</button></div>
+</section></div>
+<details><summary>Adicionar um loop de motor</summary>
+<p>Use uma gravação curta com giro constante e pontas alinhadas. Informe o RPM original. O loop acompanha a rotação e pode substituir a síntese sem remover os efeitos. A gravação fica só nesta sessão.</p>
+<div class="bar"><input type="file" id="sample" accept="audio/*"><label>RPM original<input type="number" id="ref" min="300" max="15000" value="3000"></label><button id="clear">Remover</button></div>
+<div class="sliders"><label>Mistura do loop<output id="mixO"></output><input id="mix" type="range" value="55"></label></div></details>
+<details><summary>Como testar e exportar</summary>
+<p>Escolha um dos seis presets e clique em Puxada de 12 s. A sequência parte do repouso, sobe as marchas, alivia o acelerador e freia. Para comparar só o compressor, mantenha o motor e altere as peças na oficina. Turbo e supercharger podem funcionar juntos.</p>
+<p>I liga ou desliga. W acelera, S freia, N alterna o neutro e M troca o modo de câmbio. A e D assumem o controle manual. Para ouvir o corte, use o neutro. Frear zera o acelerador fixo. A pressão e a velocidade são estimativas de jogo.</p>
+<p>Gravar WAV captura a saída do laboratório por até 60 segundos. Clique em Parar e depois em Salvar WAV. Para usar offline, baixe o HTML e abra no Chrome ou Edge. O arquivo HTML contém os presets originais, sem samples ou gravações.</p>
+</details>
+<footer><span>Mad Earth &nbsp; / &nbsp; Síntese procedural &nbsp; • &nbsp; Sem samples externos de fábrica</span><div class="bar"><button id="loadCfg">Abrir configuração</button><input id="cfg" type="file" accept=".json" hidden><button id="saveCfg">↓ Salvar JSON</button></div></footer>
+</main><script>
+"use strict";
+class Motor{
+ constructor(sr){
+ this.power=.07;this.s=sr;this.r=850;this.f=1;this.k=0;this.j=0;this.a=this.b=this.n=this.h=this.w=this.z=this.e=this.t=this.v=this.cl=this.pop=this.dc=this.l=this.p=this.g=this.head=0;
+ this.buf=new Float32Array(8192);this.id=-1;this.loop=null
+ }
+ set(id){
+ this.id=id
+ let [count,f1,f2,f3,ms]=[[4,122,315,880,6.8],[6,105,280,680,8],[8,83,196,510,10.6],[4,175,465,1260,4.3],[6,75,226,1380,12]][id]
+ this.count=count;this.delay=Math.round(ms*this.s/1000)
+ let res=(hz,bw)=>{
+ let q=Math.exp(-Math.PI*bw/this.s),a=2*q*Math.cos(6.283185*hz/this.s),b=q*q,x=0,y=0,z=0
+ return u=>{let o=a*x-b*y+(1-q)*(u-z);z=u;y=x;x=o;return o}
+ }
+ this.low=res(f1,85);this.mid=res(f2,170);this.top=res(f3,430);this.air=res(2450,1750)
+ }
+ run(out,c){
+ let {id,rpm,load,boost,sc,twin,flutter,turbo,pipe,cam,intake,vol,mix,ref,limit,fx}=c
+ if(this.id!==id)this.set(id)
+ let s=this.s,rot=id===3,diesel=id===4,bank=id===2,ring=this.buf,sin=Math.sin,R=Math.random,
+ decay=Math.exp(-1/(s*(diesel?.0028:rot?.0011:.00185))),fade=Math.exp(-1/(s*.19)),short=Math.exp(-1/(s*.026)),D=this.delay
+ for(let i=0;i<out.length;i++){
+ this.r+=(rpm-this.r)*55/s;this.l+=(load-this.l)*75/s;this.p+=(boost-this.p)*40/s;this.g+=(vol-this.g)*50/s
+ let r=this.r,l=this.l,p=this.p,u=r/limit,noise=R()*2-1
+ this.t+=1/s
+ this.f+=r*this.count/(120*s)*(1+this.j)
+ if(this.f>=1){
+ this.f-=1;this.k=(this.k+1)%this.count
+ let rough=(1-Math.min(1,u*3))*(cam?.22:bank?.11:.045)
+ this.j=(R()-.5)*(.011+rough)+(rot?.004:0)
+ let amp=(.9+R()*.2+rough*(R()-.5)*3)*(r>limit*.987&&sin(this.t*105)>-.2?.08:1)
+ if(bank)amp*=[1,.6,.74,1,.57,.98,1,.56][this.k]
+ if(rot&&u<.22&&this.k===1)amp*=.26
+ this.a+=amp;this.e=amp
+ }
+ this.a*=decay;this.b+=(this.a-this.b)*Math.min(.85,(rot?10500:bank?4100:6600)/s)
+ this.e*=short*decay
+ let pulse=this.b*(1+noise*(.1+pipe*.075+l*.18))+(diesel?.48:rot?.22:.08)*noise*this.e
+ let pos=this.head,tail=ring[(pos-D)&8191],echo=ring[(pos-Math.round(D*1.67))&8191]
+ ring[pos]=pulse+.31*tail-.16*echo;this.head=(pos+1)&8191
+ let x=pulse+tail*.52-echo*.33
+ let body=this.low(x)*3.4+this.mid(x)*(1.65+pipe*.35)+this.top(x)*(.4+pipe*.46+l*.7+(diesel?1.2:0))+x*.13
+ this.h+=(noise-this.h)*.09
+ let air=this.air(noise),motor=body*(.56+l*.84+u*.23)+this.h*(.045+l*.16)*(intake?2:1)
+ if(this.loop){
+ let m=this.loop,N=m.length;this.v=(this.v+r/ref)%N
+ let j=this.v|0,q=this.v-j
+ motor=motor*(1-mix)+mix*(m[j]*(1-q)+m[(j+1)%N]*q)*(.65+l)
+ }
+ this.w=(this.w+6.283185*(370+2150*p)/s)%6.283185
+ this.z=(this.z+6.283185*r*12/60/s)%6.283185
+ let hiss=turbo?p*(.058*sin(this.w)+.08*air+(twin?.037*sin(this.w*2+this.t*70):0)):0
+ if(sc)hiss+=(.017+.13*u)*(.45+.55*l)*(sin(this.z)+.36*sin(2*this.z))
+ let valve=this.n*(flutter?Math.pow(.5+.5*sin(68*this.t+this.n*11),3)*2:1)
+ let effects=hiss+valve*(air*.88+this.h*.45)+this.cl*(noise*.25+.32*sin(this.t*1480))+this.pop*(noise*.32+.58*sin(this.t*610))
+ this.n*=fade;this.cl*=short;this.pop*=short
+ this.power+=(motor*motor-this.power)*19/s;let raw=motor*(.69+pipe*.14)/Math.sqrt(.14+this.power)+effects*fx
+ this.dc+=(raw-this.dc)*155/s
+ out[i]=this.g*.92*Math.tanh(raw-this.dc)
+ }
+ }
+}
+const $=id=>document.getElementById(id),idx=id=>$(id).selectedIndex,num=id=>Number($(id).value),yes=id=>$(id).checked,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const original='<!doctype html>\n'+document.documentElement.outerHTML;
+const presets=[
+ ['I4 Turbo','01 / 8.000',0,2,0,1,false,false,true,false],
+ ['I6 Turbo','02 / 8.000',1,3,0,2,false,false,true,true],
+ ['V8 Aspirado','03 / 6.500',2,0,0,2,false,true,true,false],
+ ['Rotativo','04 / 9.000',3,0,1,2,false,true,true,false],
+ ['V8 Super','05 / 6.500',2,0,0,1,true,false,true,false],
+ ['Diesel Turbo','06 / 3.000',4,1,2,1,false,false,false,false]];
+const keys=['base','turbo','valve','pipe','sc','cam','intake','als'],limits=[8000,8000,6500,9000,3000],idle=[890,770,710,1080,620],maxK=[245,282,270,255,142],ratios=[0,.22,.37,.54,.71,.86,1];
+let ctx,node,motor,on=false,manual=false,neutral=false,gear=1,speed=0,rpm=0,boost=0,shift=0,load=0,demo=-1,gas=false,brake=false,prev=0,crackle=0,wave=new Float32Array(1024),chunks=[],frames=0,recording=false,clip=null;
+const info=t=>$('info').textContent=t;
+function config(){return keys.map((k,i)=>i<4?idx(k):yes(k))}
+function sync(){
+ let v=config();
+ Array.from($('presets').children).forEach((el,i)=>el.classList.toggle('active',v.every((n,j)=>presets[i][j+2]===n)));
+ $('valve').disabled=!idx('turbo');
+ if(!idx('turbo')){boost=0;if(motor)motor.n=0}
+ for(let k of ['vol','fx','hold','mix'])$(k+'O').textContent=num(k)+'%';
+}
+function reset(){
+ speed=boost=shift=load=prev=crackle=0;gear=1;neutral=false;demo=-1;rpm=on?idle[idx('base')]:0;$('hold').value=0;
+ if(motor){motor.n=motor.pop=motor.cl=0}
+ sync()
+}
+function apply(arr){
+ if(!Array.isArray(arr)||arr.length!==8||!arr.every((x,i)=>i<4?Number.isInteger(x)&&x>=0&&x<$(keys[i]).options.length:typeof x==='boolean'))throw Error('Configuração inválida');
+ keys.forEach((k,i)=>{if(i<4)$(k).selectedIndex=arr[i];else $(k).checked=arr[i]});reset()
+}
+presets.forEach((p,i)=>{
+ let el=document.createElement('button');el.innerHTML='<b>'+p[1]+' RPM</b>'+p[0];el.onclick=()=>{apply(p.slice(2));info(p[0]+' selecionado. Faça uma puxada ou segure W.')};$('presets').append(el)
+});
+keys.forEach(k=>$(k).onchange=k==='base'?reset:sync);
+for(let id of ['vol','fx','hold','mix'])$(id).oninput=()=>{if(id==='hold')demo=-1;sync()};
+apply(presets[0].slice(2));
+function change(g){
+ if(!on||neutral||shift>0||g<1||g>6||g===gear)return;
+ if(g<gear&&speed>maxK[idx('base')]*ratios[g])return;
+ gear=g;shift=idx('base')===4?.34:.195;motor.cl=.8
+}
+function step(dt,out){
+ const id=idx('base'),limit=limits[id],type=idx('turbo'),sc=yes('sc'),turbo=type>0,als=yes('als')&&turbo;
+ let foot=gas?1:num('hold')/100,stop=brake;
+ if(demo>=0){
+ demo+=dt;foot=demo<.55?0:demo<8.6?1:0;stop=demo>9.25;
+ if(demo>=12){reset();info('Puxada concluída. Troque as peças e compare.')}
+ }
+ if(stop||!on)foot=0;
+ const cap=()=>maxK[id]*ratios[gear],floor=idle[id];
+ shift=Math.max(0,shift-dt);
+ if(on&&!neutral&&!manual&&shift===0){
+ if(rpm>limit*.943&&foot>.25&&gear<6)change(gear+1);
+ else if(gear>1&&speed/cap()<(foot>.6?.48:.31))change(gear-1);
+ }
+ load=shift>0?0:foot;
+ let u=rpm/limit;
+ if(prev>.42&&load<.27){
+ if(turbo&&idx('valve')!==2&&boost>.09)motor.n=Math.min(1.4,boost*1.55);
+ if(u>.46&&(als||idx('pipe')===2)){motor.pop=als?.88:.5;crackle=als?.47:0}
+ }
+ prev=load;
+ if(crackle>0){crackle-=dt;if(als&&Math.random()<dt*10)motor.pop=.62}
+ const threshold=[0,.12,.31,.19][type],pressure=turbo?clamp((u-threshold)*2.15)*Math.max(load,als&&crackle>0?.6:0):0;
+ boost+=(pressure-boost)*(1-Math.exp(-dt/(pressure>boost?[.1,.22,.55,.29][type]:.21)));
+ if(on){
+ let force=neutral?0:[29,32,35,31,14][id]*load*(1+.32*boost+(sc?.22:0))/(1+.28*(gear-1));
+ speed=Math.max(0,speed+dt*(force-(stop?77:0)-(neutral?2:load===0?8:1)-speed*speed*.00013));
+ if(!neutral)speed=Math.min(speed,cap());
+ let target=neutral?floor+load*(limit-floor):Math.max(floor+load*limit*.085,speed/cap()*limit);
+ rpm+=(target-rpm)*(1-Math.exp(-dt/(shift>0?.071:neutral?.19:.092)));
+ }else rpm=0;
+ motor.run(out,{id,limit,rpm,load,boost,sc,turbo,twin:type===3,flutter:idx('valve')===1,pipe:idx('pipe'),cam:yes('cam'),intake:yes('intake'),vol:on?num('vol')/100:0,fx:num('fx')/100,mix:num('mix')/100,ref:clamp(num('ref')||3000,300,15000)})
+}
+function init(){
+ if(!ctx){
+ ctx=new (window.AudioContext||window.webkitAudioContext)();
+ motor=new Motor(ctx.sampleRate);node=ctx.createScriptProcessor(1024,0,1);
+ node.onaudioprocess=e=>{
+ let out=e.outputBuffer.getChannelData(0);
+ if(!on&&motor.g<.0001){out.fill(0);wave.fill(0);return}
+ step(out.length/ctx.sampleRate,out);wave.set(out);
+ if(recording){chunks.push(out.slice());frames+=out.length;if(frames>=60*ctx.sampleRate)finish()}
+ };
+ node.connect(ctx.destination)
+ }
+ if(ctx.state!=='running')ctx.resume().catch(()=>info('O navegador bloqueou o som. Abra o HTML localmente e clique em Ligar.'));
+}
+function start(){
+ try{init();if(!on){on=true;rpm=idle[idx('base')];motor.r=rpm;info('Motor ligado. W acelera, S freia e N alterna o neutro.')}return true}
+ catch(e){info('Áudio indisponível. Baixe o HTML e abra no Chrome ou Edge.');return false}
+}
+function power(){
+ if(!on){start();return}
+ if(recording)finish();on=gas=brake=false;reset();info('Motor desligado.')
+}
+$('power').onclick=power;
+$('demo').onclick=()=>{
+ if(demo>=0){reset();info('Puxada interrompida.');return}
+ if(!start())return;reset();manual=false;demo=0;info('Puxada automática em andamento. W ou S devolve o controle.')
+};
+$('mode').onclick=()=>{demo=-1;manual=!manual};
+$('neutral').onclick=()=>{demo=-1;neutral=!neutral;shift=0;if(!neutral){gear=1;while(gear<6&&speed>maxK[idx('base')]*ratios[gear])gear++}};
+for(let [id,dir] of [['minus',-1],['plus',1]])$(id).onclick=()=>{if(!start())return;demo=-1;manual=true;neutral=false;change(gear+dir)};
+function pedal(id,value){
+ if(value){if(!start())return;demo=-1}
+ if(id==='gas')gas=value;else{brake=value;if(value){$('hold').value=0;sync()}}
+}
+for(let id of ['gas','brake']){
+ let el=$(id);el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pedal(id,true)};
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>pedal(id,false);
+ el.oncontextmenu=e=>e.preventDefault()
+}
+const map={KeyI:'power',KeyN:'neutral',KeyM:'mode',KeyA:'minus',KeyD:'plus'};
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||['number','file'].includes(e.target.type))return;
+ if(e.code==='KeyW'||e.code==='KeyS')pedal(e.code==='KeyW'?'gas':'brake',true);
+ else if(map[e.code])$(map[e.code]).click()
+});
+window.addEventListener('keyup',e=>{if(e.code==='KeyW')gas=false;if(e.code==='KeyS')brake=false});
+window.addEventListener('blur',()=>{gas=brake=false});
+function download(blob,name){
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('save').onclick=()=>download(new Blob([original],{type:'text/html'}),'MadEarth-Engine-Lab.html');
+$('saveCfg').onclick=()=>download(new Blob([JSON.stringify({version:1,parts:config(),fx:num('fx')},null,2)],{type:'application/json'}),'MadEarth-motor.json');
+$('loadCfg').onclick=()=>$('cfg').click();
+$('cfg').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());apply(data.parts);$('fx').value=clamp(+data.fx||0,0,200);sync();info('Configuração carregada.')}catch{info('Não consegui abrir essa configuração.')}e.target.value=''};
+$('sample').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;
+ try{init();if(file.size>24000000)throw Error();
+ let sound=await ctx.decodeAudioData(await file.arrayBuffer());
+ if(sound.duration>40||sound.duration<.04)throw Error();
+ motor.loop=sound.getChannelData(0).slice();motor.v=0;info('Loop ativo · '+file.name)
+ }catch{info('Use um loop válido de até 40 s e 24 MB.')}
+};
+$('clear').onclick=()=>{if(motor)motor.loop=null;$('sample').value='';info('Loop removido.')};
+function makeWav(data,n,s){
+ let buf=new ArrayBuffer(44+2*n),v=new DataView(buf);
+ function word(at,str){for(let i=0;i<str.length;i++)v.setUint8(at+i,str.charCodeAt(i))}
+ let u=(a,x)=>v.setUint32(a,x,true),h=(a,x)=>v.setUint16(a,x,true);
+ word(0,'RIFF');u(4,36+n*2);word(8,'WAVEfmt ');u(16,16);h(20,1);h(22,1);u(24,s);u(28,s*2);h(32,2);h(34,16);word(36,'data');u(40,n*2);
+ let j=0;for(let part of data)for(let f of part){let fade=clamp(Math.min(j,n-1-j)/(s*.006));v.setInt16(44+2*j,Math.round(clamp(f,-1,1)*32767*fade),true);j++}
+ return buf
+}
+function finish(){
+ recording=false;if(!frames)return;
+ clip=new Blob([makeWav(chunks,frames,ctx.sampleRate)],{type:'audio/wav'});chunks=[];$('wav').disabled=false;info('Gravação pronta. Clique em Salvar WAV.')
+}
+$('rec').onclick=()=>{
+ if(recording){finish();return}
+ if(!start())return;frames=0;chunks=[];recording=true;$('wav').disabled=true;info('Gravando a saída de áudio por até 60 s.')
+};
+$('wav').onclick=()=>{if(clip)download(clip,'MadEarth-'+Date.now()+'.wav')};
+const c=$('dash').getContext('2d'),osc=$('scope').getContext('2d');
+const orange='#ff672d',cream='#f2ecdd',aqua='#a6e3d2',dim='#999d98';
+function label(text,x,y,size,color=cream,align='center'){
+ c.textAlign=align;c.fillStyle=color;c.font='bold '+size+'px Consolas, monospace';c.fillText(text,x,y)
+}
+function arc(radius,a,b,w,col){
+ c.beginPath();c.strokeStyle=col;c.lineWidth=w;c.arc(335,300,radius,a,b);c.stroke()
+}
+function bar(x,y,w,f,col){
+ c.fillStyle='#303435';c.fillRect(x,y,w,15);c.fillStyle=col;c.fillRect(x,y,w*clamp(f),15)
+}
+function write(id,val){if($(id).textContent!==val)$(id).textContent=val}
+function draw(){
+ let limit=limits[idx('base')],u=clamp(rpm/limit),a=.78*Math.PI,range=1.44*Math.PI,boostBar=(idx('turbo')?boost*[0,.8,1.5,1.25][idx('turbo')]:0)+(yes('sc')?.78*u:0);
+ c.clearRect(0,0,1200,550);
+ c.strokeStyle='#27292a';c.lineWidth=2;c.beginPath();c.moveTo(651,40);c.lineTo(651,510);c.stroke();
+ arc(244,a,a+range,19,'#303334');arc(244,a+range*.9,a+range,19,'#773127');
+ if(u>0)arc(244,a,a+range*u,19,u>.94?'#ff4734':orange);
+ let steps=limit/500;
+ for(let i=0;i<=steps*2;i++){
+ let t=a+range*i/(steps*2),big=i%4===0||i===steps*2;
+ arc(big?208:216,t-.006,t+.006,big?30:13,i/(steps*2)>.89?orange:'#979993');
+ if(big)label(i/4,335+Math.cos(t)*165,309+Math.sin(t)*165,27)
+ }
+ let t=a+range*u;c.save();c.translate(335,300);c.rotate(t);c.fillStyle=orange;c.beginPath();c.moveTo(-32,-10);c.lineTo(226,0);c.lineTo(-32,10);c.fill();c.restore();
+ arc(15,0,Math.PI*2,18,'#e9e6dc');
+ label(Math.round(rpm),335,446,82);label('RPM   /   × 1000',335,490,22,dim);
+ label('MARCHA',775,86,23,dim);label('KM/H',1000,86,23,dim);
+ label(on?neutral?'N':gear:'–',775,195,115,orange);label(String(Math.round(speed)).padStart(3,'0'),1000,195,111);
+ label('PRESSÃO',714,284,25,dim,'left');label(boostBar.toFixed(2)+' bar',1132,284,30,aqua,'right');bar(714,307,418,boostBar/2.3,aqua);
+ label('ACELERADOR',714,393,25,dim,'left');label(Math.round(load*100)+'%',1132,393,30,cream,'right');bar(714,415,418,load,orange);
+ label(shift>0?'TROCA':neutral?'NEUTRO':manual?'MANUAL':'AUTO',714,500,25,cream,'left');
+ label('LIM '+limit,1132,500,25,dim,'right');
+ osc.clearRect(0,0,740,103);osc.strokeStyle='#2a3935';osc.lineWidth=1;
+ for(let i=0;i<740;i+=37){osc.beginPath();osc.moveTo(i,0);osc.lineTo(i,103);osc.stroke()}
+ osc.strokeStyle=aqua;osc.lineWidth=2;osc.beginPath();
+ for(let i=0;i<wave.length;i++)osc.lineTo(i*740/wave.length,51-wave[i]*51);osc.stroke();
+ write('light',!on?'Desligado':shift>0?'Engatando':u>.985?'Corte de giro':load>.2?'Em carga':speed>4?'Desacelerando':'Marcha lenta');
+ write('rec',recording?'■ Parar '+(frames/ctx.sampleRate).toFixed(1)+' s':'● Gravar WAV');
+ write('demo',demo>=0?'■ Parar '+Math.ceil(12-demo)+' s':'▶ Puxada de 12 s');
+ for(let [id,flag] of [['neutral',neutral],['demo',demo>=0],['power',on]])$(id).classList.toggle('on',flag);
+ $('rec').classList.toggle('live',recording);$('gas').classList.toggle('down',gas||load>.5);$('brake').classList.toggle('down',brake||demo>9.25);
+ let p=on?'Desligar':'Ligar motor',m=manual?'Manual':'Automático';
+ if($('power').firstChild.nodeValue.trim()!==p)$('power').firstChild.nodeValue=p+' ';
+ if($('mode').firstChild.nodeValue.trim()!==m)$('mode').firstChild.nodeValue=m+' ';
+ requestAnimationFrame(draw)
+}
+draw();
+</script></body></html>
